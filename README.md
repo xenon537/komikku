@@ -3,8 +3,33 @@
 <a href="https://komikku-app.github.io">
   <img width=200px height=200px src="./.github/readme-images/app-icon.png"/>
 </a><br/>
+ <h1 align="center"> Komikku (Local LAN Sync Fork) </h1>
+
+**Companion Android fork for [Komikku Desktop](https://github.com/xenon537/komikku-desktop)** — adds **Local Wi-Fi Sync** (no cloud server required).
+
+[![Download APK](https://img.shields.io/badge/Download-Komikku--LocalSync--Android.apk-blue?style=for-the-badge&logo=android)](https://github.com/xenon537/komikku/releases/latest)
+
+</div>
+
+---
+
+## Local LAN Sync Fork Features
+
+This fork (`local-lan-sync` branch) extends Komikku Android with direct local Wi-Fi synchronization to **Komikku Desktop**:
+
+- **Zero-Cloud Local Sync:** Syncs your library, chapters, categories, reading progress, and history directly with your PC over your home Wi-Fi or mobile hotspot.
+- **QR Code & PIN Pairing:** Pair once from **Settings → Data and storage → Sync → Local LAN** by scanning the QR code shown in Komikku Desktop's **Sync** tab (or entering the PC IP + PIN manually).
+- **Automatic mDNS Discovery:** Discovers your PC automatically via Android NSD (`_komikku-sync._tcp.`) with cached-host fallback.
+- **Side-by-Side Install:** Built as the debug/dev package (`app.komikku.dev`), so it can be installed alongside your existing Komikku app.
+
+---
+
+*Below is the upstream Komikku README:*
+
+<div align="center">
+
 <a href="https://trendshift.io/repositories/13696" target="_blank"><img src="https://trendshift.io/api/badge/repositories/13696" alt="komikku-app%2Fkomikku | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
- <h1 align="center"> Komikku </h1>
+ <h2 align="center"> Upstream Komikku </h2>
 
 | Releases | Preview |
 |----------|---------|
