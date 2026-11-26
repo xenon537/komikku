@@ -22,7 +22,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
@@ -69,6 +72,8 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
+import eu.kanade.tachiyomi.data.sync.service.LocalLanSyncService
+import kotlinx.serialization.json.Json
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
@@ -564,6 +569,7 @@ object SettingsDataScreen : SearchableSettings {
                             SyncManager.SyncService.GOOGLE_DRIVE.value to stringResource(SYMR.strings.google_drive),
                             // KMK -->
                             SyncManager.SyncService.WEB_DAV.value to stringResource(KMR.strings.web_dav),
+                            SyncManager.SyncService.LOCAL_LAN.value to stringResource(KMR.strings.local_lan),
                             // KMK <--
                         ),
                         title = stringResource(SYMR.strings.pref_sync_service),
@@ -608,6 +614,7 @@ object SettingsDataScreen : SearchableSettings {
             SyncManager.SyncService.GOOGLE_DRIVE -> getGoogleDrivePreferences()
             // KMK -->
             SyncManager.SyncService.WEB_DAV -> getWebDavPreferences(syncPreferences)
+            SyncManager.SyncService.LOCAL_LAN -> getLocalLanPreferences(syncPreferences)
             // KMK <--
         }
 
@@ -845,6 +852,154 @@ object SettingsDataScreen : SearchableSettings {
                 },
             ),
         )
+    }
+
+    @Composable
+    private fun getLocalLanPreferences(syncPreferences: SyncPreferences): List<Preference> {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val pairedName by syncPreferences.localLanDeviceName().collectAsState()
+        val lastHost by syncPreferences.localLanLastHost().collectAsState()
+        val authToken by syncPreferences.localLanAuthToken().collectAsState()
+        val isPaired = authToken.isNotBlank()
+
+        var showManualDialog by remember { mutableStateOf(false) }
+        var manualHost by remember { mutableStateOf(lastHost.ifBlank { "http://192.168.1.10:18423" }) }
+        var manualPin by remember { mutableStateOf("") }
+
+        val qrScanLauncher = rememberLauncherForActivityResult(ScanContract()) { scanResult ->
+            val raw = scanResult.contents
+            if (!raw.isNullOrBlank()) {
+                scope.launch {
+                    try {
+                        val json = Json { ignoreUnknownKeys = true }
+                        val payload = json.decodeFromString(
+                            LocalLanSyncService.PairingQrPayload.serializer(),
+                            raw,
+                        )
+                        val res = LocalLanSyncService.pairWithDesktop(
+                            hostUrl = payload.host,
+                            pin = payload.pin,
+                            syncPreferences = syncPreferences,
+                            json = json,
+                        )
+                        res.onSuccess { name ->
+                            context.toast(context.stringResource(KMR.strings.local_lan_pair_success, name))
+                            SyncDataJob.setupTask(context, prefInterval = syncPreferences.syncInterval().get().takeIf { it > 0 } ?: 30)
+                            SyncDataJob.startNow(context, manual = true)
+                        }.onFailure { err ->
+                            context.toast(context.stringResource(KMR.strings.local_lan_pair_failed, err.message ?: "error"))
+                        }
+                    } catch (e: Exception) {
+                        context.toast(context.stringResource(KMR.strings.local_lan_pair_failed, e.message ?: "invalid QR"))
+                    }
+                }
+            }
+        }
+
+        val scanOptions = remember {
+            ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                setOrientationLocked(false)
+                setPrompt(SYMR.strings.scan_qr_code.getString(context))
+                addExtra(Intents.Scan.SCAN_TYPE, Intents.Scan.MIXED_SCAN)
+            }
+        }
+
+        if (showManualDialog) {
+            AlertDialog(
+                onDismissRequest = { showManualDialog = false },
+                title = { Text(text = stringResource(KMR.strings.pref_local_lan_pair_manual)) },
+                text = {
+                    Column {
+                        OutlinedTextField(
+                            value = manualHost,
+                            onValueChange = { manualHost = it },
+                            label = { Text("PC LAN URL") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = manualPin,
+                            onValueChange = { manualPin = it },
+                            label = { Text("6-digit PIN") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showManualDialog = false
+                            scope.launch {
+                                val res = LocalLanSyncService.pairWithDesktop(
+                                    hostUrl = manualHost,
+                                    pin = manualPin,
+                                    syncPreferences = syncPreferences,
+                                )
+                                res.onSuccess { name ->
+                                    context.toast(context.stringResource(KMR.strings.local_lan_pair_success, name))
+                                    SyncDataJob.setupTask(context, prefInterval = syncPreferences.syncInterval().get().takeIf { it > 0 } ?: 30)
+                                    SyncDataJob.startNow(context, manual = true)
+                                }.onFailure { err ->
+                                    context.toast(context.stringResource(KMR.strings.local_lan_pair_failed, err.message ?: "error"))
+                                }
+                            }
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.action_ok))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showManualDialog = false }) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                },
+            )
+        }
+
+        return buildList {
+            add(
+                Preference.PreferenceItem.InfoPreference(
+                    if (isPaired) {
+                        "${context.stringResource(KMR.strings.pref_local_lan_paired_pc)}: $pairedName ($lastHost)"
+                    } else {
+                        context.stringResource(KMR.strings.pref_local_lan_not_paired)
+                    },
+                ),
+            )
+            add(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.pref_local_lan_pair_qr),
+                    subtitle = stringResource(KMR.strings.pref_local_lan_pair_qr_summ),
+                    onClick = { qrScanLauncher.launch(scanOptions) },
+                ),
+            )
+            add(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.pref_local_lan_pair_manual),
+                    subtitle = stringResource(KMR.strings.pref_local_lan_pair_manual_summ),
+                    onClick = { showManualDialog = true },
+                ),
+            )
+            if (isPaired) {
+                add(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(KMR.strings.pref_local_lan_unpair),
+                        subtitle = stringResource(KMR.strings.pref_local_lan_unpair_summ),
+                        onClick = {
+                            syncPreferences.localLanDeviceId().set("")
+                            syncPreferences.localLanDeviceName().set("")
+                            syncPreferences.localLanAuthToken().set("")
+                            syncPreferences.localLanLastHost().set("")
+                        },
+                    ),
+                )
+            }
+        }
     }
     // KMK <--
 

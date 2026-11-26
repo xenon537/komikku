@@ -133,6 +133,17 @@
     <string name="pref_webdav_password_summ">Enter your WebDAV account password</string>
     <string name="pref_webdav_folder">WebDAV data folder</string>
     <string name="pref_webdav_folder_summ">The application will store the data in this folder</string>
+    <string name="local_lan">Local Wi-Fi (PC)</string>
+    <string name="pref_local_lan_paired_pc">Paired Desktop PC</string>
+    <string name="pref_local_lan_not_paired">Not paired yet — scan QR or enter PIN from Komikku Desktop</string>
+    <string name="pref_local_lan_pair_qr">Scan QR Code from Komikku Desktop</string>
+    <string name="pref_local_lan_pair_qr_summ">Pair once over local Wi-Fi or hotspot</string>
+    <string name="pref_local_lan_pair_manual">Enter PC Address &amp; PIN Manually</string>
+    <string name="pref_local_lan_pair_manual_summ">Use if camera scanning is unavailable</string>
+    <string name="pref_local_lan_unpair">Unpair Desktop PC</string>
+    <string name="pref_local_lan_unpair_summ">Remove saved pairing token from this device</string>
+    <string name="local_lan_pair_success">Paired with %1$s</string>
+    <string name="local_lan_pair_failed">Pairing failed: %1$s</string>
     <!-- Advanced section -->
     <string name="pref_clean_invalid_downloads">Clean invalid downloads</string>
     <string name="pref_clean_invalid_downloads_summary">Find and remove all downloads, files, folders which are not saved in your library</string>

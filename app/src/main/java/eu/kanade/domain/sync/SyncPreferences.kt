@@ -24,6 +24,11 @@ class SyncPreferences(
     fun webDavUsername() = preferenceStore.getString("connection_webdav_username", "")
     fun webDavPassword() = preferenceStore.getString("connection_webdav_password", "")
     fun webDavFolder() = preferenceStore.getString("connection_webdav_folder", "komikku")
+
+    fun localLanDeviceId() = preferenceStore.getString(Preference.appStateKey("connection_local_lan_device_id"), "")
+    fun localLanDeviceName() = preferenceStore.getString(Preference.appStateKey("connection_local_lan_device_name"), "")
+    fun localLanAuthToken() = preferenceStore.getString(Preference.appStateKey("connection_local_lan_auth_token"), "")
+    fun localLanLastHost() = preferenceStore.getString(Preference.appStateKey("connection_local_lan_last_host"), "")
     // KMK <--
 
     fun googleDriveAccessToken() = preferenceStore.getString(

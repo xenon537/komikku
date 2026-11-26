@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
+import eu.kanade.tachiyomi.data.sync.service.LocalLanSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
 import eu.kanade.tachiyomi.data.sync.service.WebDavSyncService
@@ -58,6 +59,7 @@ class SyncManager(
         GOOGLE_DRIVE(2),
         // KMK -->
         WEB_DAV(3),
+        LOCAL_LAN(4),
         // KMK <--
         ;
 
@@ -144,6 +146,10 @@ class SyncManager(
             // KMK -->
             SyncService.WEB_DAV -> {
                 WebDavSyncService(context, json, syncPreferences, notifier)
+            }
+
+            SyncService.LOCAL_LAN -> {
+                LocalLanSyncService(context, json, syncPreferences, notifier)
             }
             // KMK <--
 
